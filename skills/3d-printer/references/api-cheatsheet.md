@@ -7,6 +7,12 @@ Use this only when the 3D Printer Bridge tools are not available but you have a 
 - Never send: firmware/EEPROM writes (M500, M502, M997, SAVE_CONFIG), pin/I2C commands (M42, M260, SET_PIN), network/password changes (M552, M587, M551), RUN_SHELL_COMMAND, or temperatures above the user's limits (default hotend 300 °C, bed 120 °C).
 - Add `--max-time 10` to every call; never follow redirects (`curl` doesn't by default; don't add `-L`).
 
+Get the printer's address from the shared printers file first, if it exists, instead of asking the user:
+
+```bash
+cat ~/.claude-printer-bridge/printers.json   # never print api_key values back to the user
+```
+
 Set `P=http://<printer-ip>` (add the port where noted).
 
 ## Klipper / Moonraker (port 7125)

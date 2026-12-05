@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- 3d-printer skill: when the printer tools are missing in Claude Code, read the printer's address from the shared printers file instead of asking for it, and tell the user the exact two `/plugin` commands.
+
 ## 1.0.6
 - One printers file for every Claude app: `~/.claude-printer-bridge/printers.json` is read automatically by the Claude Desktop extension and the Claude Code plugin, so printers are set up once. The file can also hold `upload_dirs`.
 - Safety limits from the file and the app settings combine by taking the stricter value.
