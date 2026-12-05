@@ -27,4 +27,4 @@ If you test on real hardware, add a row to the "Tested on real hardware" table i
 
 ## Releasing
 
-Bump the version in `package.json`, `manifest.json`, `.claude-plugin/plugin.json` and `server/index.js` (CI checks they match), add a CHANGELOG entry, then push a tag `vX.Y.Z`. The release workflow builds, validates and attaches the `.mcpb` and `.skill` files.
+Bump the version in `package.json`, `manifest.json`, `.claude-plugin/plugin.json` and `server/index.js`, then run `npm install --package-lock-only` to update `package-lock.json` (CI checks all five match), add a CHANGELOG entry, then push a tag `vX.Y.Z`. The release workflow builds, validates and attaches the `.mcpb` and `.skill` files.

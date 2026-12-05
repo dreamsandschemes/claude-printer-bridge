@@ -17,8 +17,8 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: ['18', '20', '22']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
       - name: Unit and end-to-end tests (fake printers)
@@ -28,8 +28,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: No third-party runtime dependencies
@@ -42,7 +42,8 @@ jobs:
             const v = require('./package.json').version;
             const m = require('./manifest.json').version;
             const p = require('./.claude-plugin/plugin.json').version;
+            const l = require('./package-lock.json').version;
             const s = require('fs').readFileSync('server/index.js','utf8').match(/VERSION = '([^']+)'/)[1];
-            if (new Set([v,m,p,s]).size !== 1) { console.error({package:v, manifest:m, plugin:p, server:s}); process.exit(1) }
+            if (new Set([v,m,p,s,l]).size !== 1) { console.error({package:v, manifest:m, plugin:p, server:s, lockfile:l}); process.exit(1) }
             console.log('version', v);
           "
