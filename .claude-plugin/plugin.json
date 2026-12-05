@@ -1,0 +1,22 @@
+{
+  "name": "printer-bridge",
+  "version": "1.0.2",
+  "description": "Monitor and safely control 3D printers from Claude: Klipper/Moonraker, OctoPrint, PrusaLink, Duet/RRF, Bambu Lab (LAN) and Creality stock firmware (K1/K1C/K1 Max/K2). Status, camera, uploads, start/pause/cancel, temperatures and guarded G-code.",
+  "author": {
+    "name": "printer-bridge contributors",
+    "url": "https://github.com/dreamsandschemes"
+  },
+  "license": "MIT",
+  "keywords": [
+    "3d-printing",
+    "klipper",
+    "octoprint",
+    "prusalink",
+    "bambu",
+    "creality",
+    "gcode",
+    "mcp"
+  ],
+  "homepage": "https://github.com/dreamsandschemes/claude-printer-bridge",
+  "repository": "https://github.com/dreamsandschemes/claude-printer-bridge"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "printer-bridge",
+  "owner": {
+    "name": "printer-bridge contributors",
+    "url": "https://github.com/dreamsandschemes"
+  },
+  "description": "3D printer control for Claude.",
+  "plugins": [
+    {
+      "name": "printer-bridge",
+      "source": "./",
+      "description": "Monitor and safely control 3D printers (Klipper, OctoPrint, PrusaLink, Duet, Bambu LAN, Creality stock) from Claude."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+name: Printer compatibility report
+description: Tell us how 3D Printer Bridge works (or doesn't) with your printer
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Please **do not paste API keys, passwords, access codes, serial numbers or public IP addresses**.
+  - type: input
+    id: printer
+    attributes:
+      label: Printer model and firmware
+      placeholder: e.g. Creality K1C, firmware 1.3.3.46
+    validations: { required: true }
+  - type: dropdown
+    id: type
+    attributes:
+      label: Printer type setting
+      options: [creality, moonraker, octoprint, prusalink, duet, bambu]
+    validations: { required: true }
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What did you try, and did it work?
+      options:
+        - label: get_status
+        - label: list_files
+        - label: get_camera_snapshot
+        - label: set_light
+        - label: set_temperature / cool_down
+        - label: start_print / upload_file
+        - label: pause / resume / cancel
+        - label: send_gcode
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: Error messages, and anything that looked wrong. The last lines of ~/.claude-printer-bridge/audit.log can help (it contains no secrets).
+  - type: input
+    id: client
+    attributes:
+      label: Claude app and OS
+      placeholder: Claude Desktop on macOS 26 / Claude Code on Linux

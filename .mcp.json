@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "printer-bridge": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/index.js"],
+      "env": {
+        "PB_PRINTER_NAME": "${PB_PRINTER_NAME:-my-printer}",
+        "PB_PRINTER_TYPE": "${PB_PRINTER_TYPE:-}",
+        "PB_PRINTER_HOST": "${PB_PRINTER_HOST:-}",
+        "PB_PRINTER_PORT": "${PB_PRINTER_PORT:-}",
+        "PB_PRINTER_API_KEY": "${PB_PRINTER_API_KEY:-}",
+        "PB_PRINTER_USERNAME": "${PB_PRINTER_USERNAME:-}",
+        "PB_PRINTER_SERIAL": "${PB_PRINTER_SERIAL:-}",
+        "PB_CAMERA_URL": "${PB_CAMERA_URL:-}",
+        "PB_CONFIG_FILE": "${PB_CONFIG_FILE:-}",
+        "PB_UPLOAD_DIRS": "${PB_UPLOAD_DIRS:-}",
+        "PB_MAX_HOTEND_TEMP": "${PB_MAX_HOTEND_TEMP:-300}",
+        "PB_MAX_BED_TEMP": "${PB_MAX_BED_TEMP:-120}",
+        "PB_READ_ONLY": "${PB_READ_ONLY:-false}",
+        "PB_ALLOW_REMOTE_HOSTS": "${PB_ALLOW_REMOTE_HOSTS:-false}",
+        "PB_EXPERT_GCODE": "${PB_EXPERT_GCODE:-false}"
+      }
+    }
+  }
+}

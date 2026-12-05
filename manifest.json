@@ -1,0 +1,231 @@
+{
+  "manifest_version": "0.3",
+  "name": "printer-bridge",
+  "display_name": "3D Printer Bridge",
+  "version": "1.0.2",
+  "description": "Monitor and safely control your 3D printer from Claude: status, camera, uploads, start/pause/cancel, temperatures and guarded G-code.",
+  "long_description": "Works with Klipper/Moonraker (Voron, Sovol, Elegoo Neptune 4, Qidi, rooted Creality K1 series...), OctoPrint (any USB printer), PrusaLink (MK4, XL, MINI, Core One), Duet/RepRapFirmware, Bambu Lab in LAN mode, and Creality stock firmware (K1, K1C, K1 Max, K2).\n\nSafety built in: talks only to the printer you configure on your local network; every move/heat/start/cancel needs your confirmation; temperature caps; firmware, network, pin and shell commands are refused; uploads only from folders you choose and are scanned first; an audit log records every action. No third-party dependencies, no cloud services, no telemetry.",
+  "author": {
+    "name": "printer-bridge contributors",
+    "url": "https://github.com/dreamsandschemes"
+  },
+  "homepage": "https://github.com/dreamsandschemes/claude-printer-bridge",
+  "documentation": "https://github.com/dreamsandschemes/claude-printer-bridge#readme",
+  "support": "https://github.com/dreamsandschemes/claude-printer-bridge/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dreamsandschemes/claude-printer-bridge.git"
+  },
+  "license": "MIT",
+  "keywords": [
+    "3d printing",
+    "klipper",
+    "octoprint",
+    "prusalink",
+    "bambu",
+    "creality",
+    "k1c",
+    "gcode"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js",
+        "${user_config.upload_dirs}"
+      ],
+      "env": {
+        "PB_PRINTER_NAME": "${user_config.printer_name}",
+        "PB_PRINTER_TYPE": "${user_config.printer_type}",
+        "PB_PRINTER_HOST": "${user_config.printer_host}",
+        "PB_PRINTER_PORT": "${user_config.printer_port}",
+        "PB_PRINTER_API_KEY": "${user_config.printer_secret}",
+        "PB_PRINTER_SERIAL": "${user_config.bambu_serial}",
+        "PB_CAMERA_URL": "${user_config.camera_url}",
+        "PB_CONFIG_FILE": "${user_config.printer_list_file}",
+        "PB_MAX_HOTEND_TEMP": "${user_config.max_hotend_temp}",
+        "PB_MAX_BED_TEMP": "${user_config.max_bed_temp}",
+        "PB_READ_ONLY": "${user_config.monitor_only}",
+        "PB_ALLOW_REMOTE_HOSTS": "${user_config.allow_remote_hosts}",
+        "PB_EXPERT_GCODE": "${user_config.expert_gcode}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "list_printers",
+      "description": "List configured printers, safety limits and setup warnings"
+    },
+    {
+      "name": "detect_printer",
+      "description": "Find which printer API answers at a local IP address"
+    },
+    {
+      "name": "get_status",
+      "description": "State, temperatures, progress, time left, layer"
+    },
+    {
+      "name": "get_camera_snapshot",
+      "description": "One picture from the printer camera"
+    },
+    {
+      "name": "list_files",
+      "description": "G-code files stored on the printer"
+    },
+    {
+      "name": "upload_file",
+      "description": "Upload a sliced file (scanned first), optionally start it (confirmation)"
+    },
+    {
+      "name": "start_print",
+      "description": "Start a file already on the printer (confirmation)"
+    },
+    {
+      "name": "pause_print",
+      "description": "Pause the current print"
+    },
+    {
+      "name": "resume_print",
+      "description": "Resume a paused print (confirmation)"
+    },
+    {
+      "name": "cancel_print",
+      "description": "Cancel the current print (confirmation)"
+    },
+    {
+      "name": "set_temperature",
+      "description": "Heat or turn off the hotend, bed or chamber (heating needs confirmation)"
+    },
+    {
+      "name": "cool_down",
+      "description": "Turn off hotend and bed heaters"
+    },
+    {
+      "name": "set_light",
+      "description": "Printer light on/off"
+    },
+    {
+      "name": "send_gcode",
+      "description": "Guarded G-code: queries run freely, actions need confirmation, dangerous commands refused"
+    },
+    {
+      "name": "emergency_stop",
+      "description": "Immediate halt for real emergencies"
+    }
+  ],
+  "user_config": {
+    "printer_type": {
+      "type": "string",
+      "title": "Printer type",
+      "description": "creality (stock K1/K1C/K1 Max/K2), moonraker (Klipper/Mainsail/Fluidd, rooted K1), octoprint, prusalink, duet or bambu. Model names like K1C, MK4 or P1S also work. Not sure? Ask Claude to run detect_printer with your printer's IP.",
+      "required": true
+    },
+    "printer_host": {
+      "type": "string",
+      "title": "Printer IP address",
+      "description": "Local network IP or hostname, e.g. 192.168.1.50 (see the printer screen, router, or slicer device list).",
+      "required": true
+    },
+    "printer_name": {
+      "type": "string",
+      "title": "Printer nickname",
+      "description": "What you call this printer in chat.",
+      "default": "my-printer",
+      "required": false
+    },
+    "printer_secret": {
+      "type": "string",
+      "title": "API key / password / access code",
+      "description": "OctoPrint or Moonraker API key, PrusaLink password, Duet password, or Bambu LAN access code. Leave empty for Creality stock and most Klipper setups. Stored in your OS keychain.",
+      "sensitive": true,
+      "required": false
+    },
+    "bambu_serial": {
+      "type": "string",
+      "title": "Bambu serial number",
+      "description": "Bambu Lab only (Settings > Device on the printer).",
+      "required": false
+    },
+    "printer_port": {
+      "type": "number",
+      "title": "Port (optional)",
+      "description": "Only if not the default: moonraker 7125, octoprint/prusalink/duet 80, bambu 8883, creality 9999.",
+      "required": false,
+      "min": 1,
+      "max": 65535
+    },
+    "camera_url": {
+      "type": "string",
+      "title": "Camera snapshot URL (optional)",
+      "description": "Only if auto-detection fails, e.g. http://192.168.1.50:8080/?action=snapshot. Must be on the printer's own address.",
+      "required": false
+    },
+    "upload_dirs": {
+      "type": "directory",
+      "title": "Folders Claude may upload from",
+      "description": "Claude can only read sliced G-code files inside these folders.",
+      "multiple": true,
+      "required": false,
+      "default": [
+        "${HOME}/Downloads"
+      ]
+    },
+    "max_hotend_temp": {
+      "type": "number",
+      "title": "Max hotend temperature (°C)",
+      "description": "Hard safety cap. Commands above this are refused.",
+      "default": 300,
+      "min": 150,
+      "max": 500,
+      "required": false
+    },
+    "max_bed_temp": {
+      "type": "number",
+      "title": "Max bed temperature (°C)",
+      "description": "Hard safety cap. Commands above this are refused.",
+      "default": 120,
+      "min": 40,
+      "max": 150,
+      "required": false
+    },
+    "monitor_only": {
+      "type": "boolean",
+      "title": "Monitor only",
+      "description": "Claude can watch but not control the printer (pause, cool-down and emergency stop still work).",
+      "default": false,
+      "required": false
+    },
+    "printer_list_file": {
+      "type": "file",
+      "title": "Printer list file (optional, several printers)",
+      "description": "JSON file listing more printers. See the README.",
+      "required": false
+    },
+    "expert_gcode": {
+      "type": "boolean",
+      "title": "Expert G-code (not recommended)",
+      "description": "Allows EEPROM saves (M500), SAVE_CONFIG, raw pin control and similar maintenance commands, still with confirmation. Shell, firmware-flash and network commands stay blocked.",
+      "default": false,
+      "required": false
+    },
+    "allow_remote_hosts": {
+      "type": "boolean",
+      "title": "Allow non-local printer hosts (not recommended)",
+      "description": "By default only local-network/VPN addresses are contacted. Exposing a printer to the internet is unsafe.",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.17.0"
+    }
+  }
+}
