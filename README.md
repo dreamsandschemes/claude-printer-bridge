@@ -50,6 +50,12 @@ Configure with environment variables (shell profile, or `env` in `~/.claude/sett
 
 Requires Node.js 18.17 or newer. Slash commands: `/printer-status`, `/printer-setup`.
 
+**Already using the Claude Desktop extension and Claude Code?** The extension's tools show up in Claude Code too, but Claude Code tends to check the network with its shell first. Add the skill so it goes straight to the printer tools:
+
+```bash
+mkdir -p ~/.claude/skills && cp -R skills/3d-printer ~/.claude/skills/
+```
+
 ### Skill only (no install, any Claude)
 
 Download `3d-printer.skill` from the [latest release](https://github.com/dreamsandschemes/claude-printer-bridge/releases/latest) and add it under Settings > Capabilities > Skills. It adds the printing know-how (diagnosis, materials, setup help) to Claude.ai or Claude Desktop without any software. With a shell (Claude Code) it can also drive Moonraker/OctoPrint/PrusaLink/Duet with `curl`. Without the extension it can't reach your printer from chat.

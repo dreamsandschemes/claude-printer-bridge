@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- 3d-printer skill: go straight to `get_status` for printer questions, and in Claude Code load the 3D Printer Bridge tools (ToolSearch) before using the shell. Install the skill for Claude Code by copying `skills/3d-printer` to `~/.claude/skills/`.
+
 ## 1.0.4
 - Tool descriptions and server instructions tell Claude to use get_status directly for printer questions, instead of running network checks or other tools first. Descriptions now mention "3D printer" so Claude's tool search finds them.
 

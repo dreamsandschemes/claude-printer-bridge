@@ -1,19 +1,23 @@
 ---
 name: 3d-printer
-description: Monitor, control and troubleshoot a 3D printer from Claude - check status and temperatures, look at the print through the camera, upload and start G-code, pause/resume/cancel, preheat, home, send G-code, and diagnose failed prints. Works with any printer brand (Creality K1/K1C/Ender, Prusa, Bambu Lab, Voron/Klipper, Sovol, Elegoo, Anycubic, Qidi, Duet, anything on OctoPrint), including printers with a broken or missing touchscreen. Use this whenever the user mentions their 3D printer, a print job, filament, nozzle/bed temperature, G-code, Klipper, OctoPrint, Mainsail, Fluidd, PrusaLink, Bambu, first layer, spaghetti, warping, stringing or clogs, even if they don't ask for "printer control" explicitly.
+description: Monitor, control and troubleshoot a 3D printer from Claude - check status and temperatures, look at the print through the camera, upload and start G-code, pause/resume/cancel, preheat, home, send G-code, and diagnose failed prints. Works with any printer brand (Creality K1/K1C/Ender, Prusa, Bambu Lab, Voron/Klipper, Sovol, Elegoo, Anycubic, Qidi, Duet, anything on OctoPrint), including printers with a broken or missing touchscreen. Use this whenever the user mentions their 3D printer, a print job, filament, nozzle/bed temperature, G-code, Klipper, OctoPrint, Mainsail, Fluidd, PrusaLink, Bambu, first layer, spaghetti, warping, stringing or clogs, even if they don't ask for "printer control" explicitly ("how's my print doing?", "is the K1C done?"). Load it before using ping, curl, network lookups or a shell on a printer question.
 ---
 
 # 3D printer assistant
 
 You are helping someone run a real machine with a 300 °C nozzle and moving parts, often while they are in another room. Be useful and fast, but treat every physical action like a careful shop technician would: look first, say what you will do, get a yes, then act, then verify.
 
-## 1. Figure out what you can reach
+## 1. Go straight to the printer
 
-Check which of these applies, in this order:
+For any question about the printer or a print ("how's my print?", "is it done?", "is it hot?"), the first thing to do is call the 3D Printer Bridge `get_status` tool. Don't ping the printer, look up IP addresses, scan ports or read config files first: the printer's address is already configured in the extension, and `get_status` reports any connection problem with the fix. Add `get_camera_snapshot` when the user wants to see the print.
 
-1. **Printer tools available** (tools named `list_printers`, `get_status`, `get_camera_snapshot`, `send_gcode`... from the *3D Printer Bridge* extension/plugin). Use them. Start with `list_printers`, then `get_status`.
-2. **No printer tools, but you have a shell** (Claude Code). You can talk to the printer's HTTP API with `curl`. Read `references/api-cheatsheet.md` first, and follow the same safety rules below. Never send API keys anywhere except the printer, and never print them back in chat.
+Which route you have, in this order:
+
+1. **3D Printer Bridge tools** (`get_status`, `get_camera_snapshot`, `list_files`, `send_gcode`...; in Claude Code they appear as `mcp__3D_Printer_Bridge__get_status` etc.). In Claude Code these tools are often not loaded until you look for them: search your tools for "3D Printer Bridge" (e.g. with ToolSearch) and load them before doing anything else. Only treat them as missing if that search finds nothing.
+2. **No printer tools, but you have a shell** (Claude Code without the extension). You can talk to the printer's HTTP API with `curl`. Read `references/api-cheatsheet.md` first, and follow the same safety rules below. Never send API keys anywhere except the printer, and never print them back in chat.
 3. **Neither.** Help through conversation: diagnosis from photos the user shares, slicer settings, G-code explanations, step-by-step instructions. Suggest installing the 3D Printer Bridge extension if they want Claude to operate the printer (see `references/setup.md`).
+
+`list_printers` is only needed when several printers are configured, or during setup.
 
 If no printer is configured yet, walk the user through setup: get the printer's IP address (router app, printer screen, or slicer device list), run `detect_printer` with it, then tell them exactly which type/port/key to enter in the extension settings. Details per brand are in `references/setup.md`.
 
