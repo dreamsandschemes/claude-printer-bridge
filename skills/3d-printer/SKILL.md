@@ -13,11 +13,11 @@ For any question about the printer or a print ("how's my print?", "is it done?",
 
 Which route you have, in this order:
 
-1. **3D Printer Bridge tools** (`get_status`, `get_camera_snapshot`, `list_files`, `send_gcode`...; in Claude Code they appear as `mcp__printer-bridge__get_status` or `mcp__3D_Printer_Bridge__get_status`). In Claude Code these tools are often not loaded until you look for them: search your tools for "printer bridge" / "get_status" (e.g. with ToolSearch) and load them before doing anything else. Only treat them as missing if that search finds nothing.
+1. **3D Printer Bridge tools** (`get_status`, `get_camera_snapshot`, `list_files`, `send_gcode`...; in Claude Code they appear with a prefix, e.g. `mcp__plugin_printer-bridge_printer-bridge__get_status` from the plugin or `mcp__3D_Printer_Bridge__get_status` from the Desktop extension; either works). In Claude Code these tools are often not loaded until you look for them: search your tools for "printer-bridge get_status" (e.g. with ToolSearch) and load them before doing anything else. Only treat them as missing if that search finds nothing.
 2. **Tools missing in Claude Code.** Tell the user, in one short message, that the printer tools aren't in this session and how to add them (the Claude Desktop extension does not reach Code sessions reliably):
-   - `/plugin marketplace add dreamsandschemes/claude-printer-bridge`
-   - `/plugin install printer-bridge@printer-bridge`
-   - then start a new session.
+   - Terminal Claude Code: `/plugin marketplace add dreamsandschemes/claude-printer-bridge`, then `/plugin install printer-bridge@printer-bridge`.
+   - Claude Desktop's Code tab (where `/plugin` opens the app's plugin page instead): add `"extraKnownMarketplaces": {"printer-bridge": {"source": {"source": "github", "repo": "dreamsandschemes/claude-printer-bridge"}}}` and `"enabledPlugins": {"printer-bridge@printer-bridge": true}` to `~/.claude/settings.json` (offer to do it: back the file up and merge, never overwrite other settings).
+   - Then start a new session.
    Meanwhile, if you have a shell, you can still help: the printer's address is already saved in `~/.claude-printer-bridge/printers.json` (Windows: `%USERPROFILE%\.claude-printer-bridge\printers.json`). Read that file first and never ask the user for an IP that is in it. Then use `curl` per `references/api-cheatsheet.md` for the types it covers (Moonraker, OctoPrint, PrusaLink, Duet, and the K1-series camera), following the same safety rules below. Stock Creality and Bambu status need the plugin. Never send API keys anywhere except the printer, and never print them back in chat.
 3. **No tools and no shell** (Claude.ai chat). Help through conversation: diagnosis from photos the user shares, slicer settings, G-code explanations. Suggest the 3D Printer Bridge extension for Claude Desktop if they want Claude to operate the printer (see `references/setup.md`).
 

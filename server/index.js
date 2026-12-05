@@ -6,7 +6,7 @@ import { loadConfig } from './config.js';
 import { registerTools } from './tools.js';
 import { setAuditEnabled } from './state.js';
 
-const VERSION = '1.0.6';
+const VERSION = '1.0.7';
 
 const INSTRUCTIONS = `3D Printer Bridge controls real 3D printers on the user's local network.
 For any question about the user's 3D printer or print, call these tools directly, starting with get_status (add get_camera_snapshot to see the print). The printer's address is already configured: don't run ping, network scans, shell commands or other tools to find or test it first. If it can't be reached, get_status explains why and how to fix it.

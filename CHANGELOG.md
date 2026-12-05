@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.7
+- Claude Code install for Claude Desktop's Code tab (where `/plugin` opens the app's plugin page): add the marketplace and plugin to `~/.claude/settings.json`. Documented in the README, setup guide and skill.
+- Skill recognises the plugin's tool names in Claude Code (`mcp__plugin_printer-bridge_printer-bridge__*`).
 - 3d-printer skill: when the printer tools are missing in Claude Code, read the printer's address from the shared printers file instead of asking for it, and tell the user the exact two `/plugin` commands.
 
 ## 1.0.6

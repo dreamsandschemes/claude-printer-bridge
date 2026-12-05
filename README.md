@@ -39,7 +39,7 @@ Claude Desktop ships its own Node.js; nothing else to install.
 
 ### Claude Code - plugin
 
-In any Claude Code session (Desktop Code tab or terminal), type:
+**Claude Code in the terminal:** type
 
 ```bash
 /plugin marketplace add dreamsandschemes/claude-printer-bridge
@@ -48,6 +48,19 @@ In any Claude Code session (Desktop Code tab or terminal), type:
 ```bash
 /plugin install printer-bridge@printer-bridge
 ```
+
+**Claude Desktop's Code tab:** `/plugin` there opens the app's own plugin page instead, so add these two entries to `~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`; create the file if it doesn't exist, and merge with anything already in it):
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "printer-bridge": { "source": { "source": "github", "repo": "dreamsandschemes/claude-printer-bridge" } }
+  },
+  "enabledPlugins": { "printer-bridge@printer-bridge": true }
+}
+```
+
+Start a new Code session and approve the plugin if asked; Claude Code downloads it from GitHub. This works for terminal Claude Code too.
 
 Then set up your printer in the [printers file](#one-printers-file-for-every-claude-app) (or run `/printer-setup` and Claude walks you through it), and start a new session. Requires Node.js 18.17 or newer.
 

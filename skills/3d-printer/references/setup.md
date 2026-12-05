@@ -45,7 +45,18 @@ If the touchscreen is broken: everything above still works over the network as l
 Each Claude app needs its own install; all of them read the same printers file (section 5), so the printer is set up once.
 
 - **Claude Desktop chat:** double-click `printer-bridge.mcpb` from the GitHub release, fill in the settings (or leave them empty if the printers file exists), and switch the extension on. Claude Desktop includes Node.js.
-- **Claude Code** (Desktop Code tab or terminal): `/plugin marketplace add dreamsandschemes/claude-printer-bridge`, then `/plugin install printer-bridge@printer-bridge`, then start a new session. Requires Node.js 18.17+. Claude Desktop does not reliably pass its desktop extensions into Code sessions, so Code users need the plugin even if the Desktop extension is installed.
+- **Claude Code in the terminal:** `/plugin marketplace add dreamsandschemes/claude-printer-bridge`, then `/plugin install printer-bridge@printer-bridge`, then start a new session.
+- **Claude Desktop's Code tab:** `/plugin` opens the app's plugin page there instead. Add these entries to `~/.claude/settings.json` (merge with what's already in it; back it up first), then start a new Code session and approve the plugin if asked:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "printer-bridge": { "source": { "source": "github", "repo": "dreamsandschemes/claude-printer-bridge" } }
+  },
+  "enabledPlugins": { "printer-bridge@printer-bridge": true }
+}
+```
+ Requires Node.js 18.17+. Claude Desktop does not reliably pass its desktop extensions into Code sessions, so Code users need the plugin even if the Desktop extension is installed.
 
 **macOS "host unreachable" while the printer is online:** macOS 15+ asks each app for Local Network access. If Claude was denied (or never asked), every connection fails with "no route to host". Fix: System Settings > Privacy & Security > Local Network > turn on Claude, then quit (Cmd+Q) and reopen Claude.
 
