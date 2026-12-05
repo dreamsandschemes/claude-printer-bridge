@@ -2,6 +2,12 @@
 
 [![CI](https://github.com/dreamsandschemes/claude-printer-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamsandschemes/claude-printer-bridge/actions/workflows/ci.yml) ![dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen) ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
 
+<p align="center">
+  <img src="docs/printer-bridge-demo.gif" width="320" alt="Asking Claude for print status, viewing the live camera, and controlling a 3D printer">
+</p>
+
+<p align="center"><i>Real print, real printer: a Creality K1C running a gingerbread house.</i></p>
+
 Talk to your 3D printer from Claude: "how's my print?", "show me the first layer", "preheat for PETG", "upload this file and start it", "pause it!". Works when the printer's own screen is broken or missing.
 
 | What you have | Type | What works |
