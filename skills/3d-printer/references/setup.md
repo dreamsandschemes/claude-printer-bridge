@@ -42,15 +42,16 @@ If the touchscreen is broken: everything above still works over the network as l
 
 ## 4. Installing
 
-**Claude Desktop (chat):** double-click `printer-bridge.mcpb` (or Settings > Extensions > Advanced > Install Extension). Fill in printer type, IP, credential, and upload folders. Credentials are stored in the operating system keychain. Claude Desktop includes Node.js, so nothing else needs installing.
+Each Claude app needs its own install; all of them read the same printers file (section 5), so the printer is set up once.
 
-**Claude Code:** `/plugin marketplace add <path-or-github-repo>` then `/plugin install printer-bridge`. Set the environment variables listed in the plugin README (PB_PRINTER_TYPE, PB_PRINTER_HOST, PB_PRINTER_API_KEY, ...) in your shell profile or `.claude/settings.local.json` `env` block. Requires Node.js 18.17+.
+- **Claude Desktop chat:** double-click `printer-bridge.mcpb` from the GitHub release, fill in the settings (or leave them empty if the printers file exists), and switch the extension on. Claude Desktop includes Node.js.
+- **Claude Code** (Desktop Code tab or terminal): `/plugin marketplace add dreamsandschemes/claude-printer-bridge`, then `/plugin install printer-bridge@printer-bridge`, then start a new session. Requires Node.js 18.17+. Claude Desktop does not reliably pass its desktop extensions into Code sessions, so Code users need the plugin even if the Desktop extension is installed.
 
 **macOS "host unreachable" while the printer is online:** macOS 15+ asks each app for Local Network access. If Claude was denied (or never asked), every connection fails with "no route to host". Fix: System Settings > Privacy & Security > Local Network > turn on Claude, then quit (Cmd+Q) and reopen Claude.
 
-## 5. Several printers
+## 5. The printers file (shared by every Claude app)
 
-Create a JSON file (keep it private: `chmod 600`), and set its path as "Printer list file" in the settings:
+Path: `~/.claude-printer-bridge/printers.json` (Windows: `%USERPROFILE%\.claude-printer-bridge\printers.json`). Every copy of the plugin reads it automatically. In Claude Code you can create it for the user: write the file, then `chmod 600` it. Never put the user's secrets in chat; use `api_key_env` or let the user paste the key into the file themselves.
 
 ```json
 {
@@ -61,8 +62,9 @@ Create a JSON file (keep it private: `chmod 600`), and set its path as "Printer 
     { "name": "mk4", "type": "prusalink", "host": "192.168.1.61", "api_key_env": "PRUSALINK_PASSWORD" },
     { "name": "p1s", "type": "bambu", "host": "192.168.1.70", "serial": "01P00A000000000", "api_key_env": "BAMBU_ACCESS_CODE" }
   ],
+  "upload_dirs": ["~/Downloads"],
   "limits": { "max_hotend_temp": 300, "max_bed_temp": 110 }
 }
 ```
 
-`api_key_env` reads the secret from an environment variable instead of storing it in the file.
+`type` also accepts model/software names (K1C, MK4, P1S, Klipper, OctoPi). When both the file and the Desktop extension settings set a safety limit, the lower one wins. The same printer configured in both places is listed once.

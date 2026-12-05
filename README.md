@@ -16,10 +16,20 @@ Talk to your 3D printer from Claude: "how's my print?", "show me the first layer
 
 ## Install
 
+**Which one do I need?** Each Claude app has its own install. Use the ones for the apps you use; they share one printers file, so you set your printer up once.
+
+| You use... | Install | Gets you |
+|---|---|---|
+| Claude Desktop **chat** | the `.mcpb` extension | printer tools in chats |
+| Claude **Code** (Desktop Code tab or terminal) | the Claude Code plugin | printer tools + the 3d-printer skill + `/printer-status`, `/printer-setup` |
+| Claude.ai or any Claude, no software | the `.skill` file | printing know-how only (can't reach the printer) |
+
+> Claude Desktop does not reliably pass desktop extensions into Code sessions, so if you use both, install both.
+
 ### Claude Desktop (chat) - one click
 
 1. Download `printer-bridge.mcpb` from the [latest release](https://github.com/dreamsandschemes/claude-printer-bridge/releases/latest) and double-click it (or Claude Desktop > Settings > Extensions > Advanced settings > Install Extension...).
-2. Fill in: printer type, printer IP, and the API key / password / access code if your printer needs one (stored in your OS keychain). Choose the folder(s) Claude may upload G-code from.
+2. Fill in: printer type (or model, e.g. `K1C`), printer IP, and the API key / password / access code if your printer needs one (stored in your OS keychain). Choose the folder(s) Claude may upload G-code from. Already have a [printers file](#one-printers-file-for-every-claude-app)? You can leave these empty.
 3. Switch the extension **on** (Settings > Extensions > 3D Printer Bridge).
 4. In a new chat: "Use detect_printer on 192.168.1.50" if you're unsure of the type, then "how's my printer?".
 
@@ -29,38 +39,27 @@ Claude Desktop ships its own Node.js; nothing else to install.
 
 ### Claude Code - plugin
 
+In any Claude Code session (Desktop Code tab or terminal), type:
+
 ```bash
 /plugin marketplace add dreamsandschemes/claude-printer-bridge
+```
+
+```bash
 /plugin install printer-bridge@printer-bridge
 ```
 
-Configure with environment variables (shell profile, or `env` in `~/.claude/settings.json`):
+Then set up your printer in the [printers file](#one-printers-file-for-every-claude-app) (or run `/printer-setup` and Claude walks you through it), and start a new session. Requires Node.js 18.17 or newer.
 
-| Variable | Example |
-|---|---|
-| `PB_PRINTER_TYPE` | `moonraker`, `octoprint`, `prusalink`, `duet`, `bambu`, `creality` |
-| `PB_PRINTER_HOST` | `192.168.1.50` |
-| `PB_PRINTER_API_KEY` | API key / password / Bambu access code (optional) |
-| `PB_PRINTER_SERIAL` | Bambu serial |
-| `PB_PRINTER_PORT`, `PB_CAMERA_URL`, `PB_PRINTER_NAME` | optional |
-| `PB_UPLOAD_DIRS` | `~/Downloads:~/prints` (`;` on Windows) |
-| `PB_CONFIG_FILE` | path to a multi-printer JSON file (below) |
-| `PB_MAX_HOTEND_TEMP` / `PB_MAX_BED_TEMP` | `300` / `120` |
-| `PB_READ_ONLY` | `true` = monitor only |
-
-Requires Node.js 18.17 or newer. Slash commands: `/printer-status`, `/printer-setup`.
-
-**Already using the Claude Desktop extension and Claude Code?** The extension's tools show up in Claude Code too, but Claude Code tends to check the network with its shell first. Add the skill so it goes straight to the printer tools:
-
-```bash
-mkdir -p ~/.claude/skills && cp -R skills/3d-printer ~/.claude/skills/
-```
+Environment variables also work, and override the file for a single printer: `PB_PRINTER_TYPE`, `PB_PRINTER_HOST`, `PB_PRINTER_API_KEY`, `PB_PRINTER_SERIAL`, `PB_PRINTER_PORT`, `PB_PRINTER_NAME`, `PB_CAMERA_URL`, `PB_UPLOAD_DIRS` (`:`-separated, `;` on Windows), `PB_CONFIG_FILE` (another file path), `PB_MAX_HOTEND_TEMP`, `PB_MAX_BED_TEMP`, `PB_READ_ONLY`.
 
 ### Skill only (no install, any Claude)
 
 Download `3d-printer.skill` from the [latest release](https://github.com/dreamsandschemes/claude-printer-bridge/releases/latest) and add it under Settings > Capabilities > Skills. It adds the printing know-how (diagnosis, materials, setup help) to Claude.ai or Claude Desktop without any software. With a shell (Claude Code) it can also drive Moonraker/OctoPrint/PrusaLink/Duet with `curl`. Without the extension it can't reach your printer from chat.
 
-## Several printers
+## One printers file for every Claude app
+
+Every copy of the plugin automatically reads `~/.claude-printer-bridge/printers.json` (on Windows `%USERPROFILE%\.claude-printer-bridge\printers.json`). Set your printers up there once and Claude Desktop chat and Claude Code both use them.
 
 ```json
 {
@@ -70,11 +69,16 @@ Download `3d-printer.skill` from the [latest release](https://github.com/dreamsa
     { "name": "voron", "type": "moonraker", "host": "voron.local" },
     { "name": "p1s", "type": "bambu", "host": "192.168.1.70", "serial": "01P00A000000000", "api_key_env": "BAMBU_CODE" }
   ],
-  "limits": { "max_hotend_temp": 300, "max_bed_temp": 110 }
+  "upload_dirs": ["~/Downloads"],
+  "limits": { "max_hotend_temp": 300, "max_bed_temp": 100 }
 }
 ```
 
-Save it with `chmod 600`, and point "Printer list file" (Desktop) or `PB_CONFIG_FILE` (Code) at it. `api_key_env` keeps secrets out of the file.
+- `type` accepts model and software names too (`K1C`, `MK4`, `P1S`, `Klipper`, `OctoPi`...).
+- Keep it private: `chmod 600 ~/.claude-printer-bridge/printers.json`. Prefer `api_key_env` (reads the secret from an environment variable) over writing `api_key` in the file.
+- A printer set up both here and in the Desktop extension settings appears once.
+- **Safety limits combine strictly:** when both the file and the app settings set a limit, the lower one wins, so neither can loosen the other.
+- `read_only`, `expert_gcode` and `allow_remote_hosts` can also be set here (`true`).
 
 ## Tools
 

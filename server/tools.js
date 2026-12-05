@@ -24,7 +24,7 @@ export function registerTools(server, config) {
 
   function pick(name) {
     if (!config.printers.length) {
-      throw new Error('No printer is configured yet. Open the extension settings and enter your printer type and IP address (use detect_printer to find out the type).');
+      throw new Error(`No printer is configured yet. Either enter the printer type and IP address in the Claude Desktop extension settings, or create ${config.defaultConfigFile} (shared by Claude Desktop and Claude Code). Use detect_printer to find the type.`);
     }
     let p;
     if (name) p = config.printers.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
@@ -63,11 +63,12 @@ export function registerTools(server, config) {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => ({
-      printers: config.printers.map((p) => ({ name: p.name, type: p.type, kind: PRINTER_TYPES[p.type].label, host: p.host, port: p.port, has_credentials: Boolean(p.apiKey), camera: p.cameraUrl ? 'custom URL set' : AUTO_CAMERA[p.type] || 'none (set a camera snapshot URL in the settings if the printer has a webcam)' })),
+      printers: config.printers.map((p) => ({ name: p.name, type: p.type, kind: PRINTER_TYPES[p.type].label, host: p.host, port: p.port, configured_in: p.source, has_credentials: Boolean(p.apiKey), camera: p.cameraUrl ? 'custom URL set' : AUTO_CAMERA[p.type] || 'none (set a camera snapshot URL in the settings if the printer has a webcam)' })),
       default_printer: config.printers.length === 1 ? config.printers[0].name : config.defaultName || null,
       mode: config.readOnly ? 'monitor-only' : 'control (physical actions need the user\'s confirmation)',
       limits_celsius: { hotend: config.limits.maxHotend, bed: config.limits.maxBed, chamber: config.limits.maxChamber },
       upload_folders: config.uploadDirs,
+      printers_file: config.configFile || `none (create ${config.defaultConfigFile} to share printers between Claude Desktop and Claude Code)`,
       expert_gcode: config.expertGcode,
       audit_log: config.auditLog ? auditPath() : 'disabled',
       setup_warnings: config.warnings.length ? config.warnings : undefined,

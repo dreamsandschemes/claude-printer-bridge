@@ -19,6 +19,14 @@ export const PRINTER_TYPES = {
   creality: { port: 9999, label: 'Creality stock firmware (K1, K1C, K1 Max, K1 SE, K2) - status & job control' },
 };
 
+// One printers file that every copy of the plugin reads by default (Claude
+// Desktop extension, Claude Code plugin, any other MCP client), so printers
+// are set up once. PB_STATE_DIR is used by tests to isolate it.
+export function defaultConfigFile() {
+  const dir = process.env.PB_STATE_DIR || path.join(os.homedir(), '.claude-printer-bridge');
+  return path.join(dir, 'printers.json');
+}
+
 function env(name) {
   const v = process.env[name];
   if (v === undefined) return undefined;
@@ -76,6 +84,7 @@ function normalizePrinter(p, source) {
     type,
     host: String(p.host).trim(),
     port: p.port ? Number(p.port) : PRINTER_TYPES[type].port,
+    source: p.source,
     apiKey: apiKey || undefined,
     username: p.username || undefined,
     serial: p.serial ? String(p.serial).trim() : undefined,
@@ -100,23 +109,31 @@ export function loadConfig(argv = process.argv.slice(2)) {
   };
   if (single.host || single.type) {
     try {
-      printers.push(normalizePrinter(single, 'Extension settings'));
+      printers.push(normalizePrinter({ ...single, source: 'app settings' }, 'Extension settings'));
     } catch (err) {
       warnings.push(err.message);
     }
   }
 
   let fileLimits = {};
+  let fileData = {};
   let defaultName = env('PB_DEFAULT_PRINTER');
-  const file = expandHome(env('PB_CONFIG_FILE'));
+  const explicitFile = expandHome(env('PB_CONFIG_FILE'));
+  const file = explicitFile || (fs.existsSync(defaultConfigFile()) ? defaultConfigFile() : undefined);
   if (file) {
     try {
       const stat = fs.statSync(file);
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      fileData = data;
       const list = Array.isArray(data.printers) ? data.printers : [];
       for (const p of list) {
         try {
-          printers.push(normalizePrinter(p, path.basename(file)));
+          const np = normalizePrinter({ ...p, source: file }, path.basename(file));
+          // The same printer set up both in the app and in the file is normal
+          // (e.g. Claude Desktop settings + shared file): keep one, quietly.
+          const same = printers.find((x) => x.name.toLowerCase() === np.name.toLowerCase());
+          if (same && same.type === np.type && same.host === np.host) continue;
+          printers.push(np);
         } catch (err) {
           warnings.push(err.message);
         }
@@ -137,7 +154,8 @@ export function loadConfig(argv = process.argv.slice(2)) {
     names.add(p.name.toLowerCase());
   }
 
-  const uploadDirs = [...argv, ...(env('PB_UPLOAD_DIRS') || '').split(path.delimiter)]
+  const fileDirs = Array.isArray(fileData.upload_dirs) ? fileData.upload_dirs : [];
+  const uploadDirs = [...argv, ...(env('PB_UPLOAD_DIRS') || '').split(path.delimiter), ...fileDirs]
     .map((d) => expandHome(String(d || '').trim()))
     .filter((d) => d && !/^\$\{/.test(d))
     .map((d) => {
@@ -154,15 +172,24 @@ export function loadConfig(argv = process.argv.slice(2)) {
     defaultName,
     warnings,
     uploadDirs: [...new Set(uploadDirs)],
+    // Safety caps from the app settings and the printers file combine by
+    // taking the stricter (lower) value, so neither can loosen the other.
     limits: {
-      maxHotend: num(env('PB_MAX_HOTEND_TEMP'), num(fileLimits.max_hotend_temp, 300)),
-      maxBed: num(env('PB_MAX_BED_TEMP'), num(fileLimits.max_bed_temp, 120)),
-      maxChamber: num(env('PB_MAX_CHAMBER_TEMP'), num(fileLimits.max_chamber_temp, 65)),
-      maxUploadMb: num(env('PB_MAX_UPLOAD_MB'), num(fileLimits.max_upload_mb, 512)),
+      maxHotend: strictest(env('PB_MAX_HOTEND_TEMP'), fileLimits.max_hotend_temp, 300),
+      maxBed: strictest(env('PB_MAX_BED_TEMP'), fileLimits.max_bed_temp, 120),
+      maxChamber: strictest(env('PB_MAX_CHAMBER_TEMP'), fileLimits.max_chamber_temp, 65),
+      maxUploadMb: strictest(env('PB_MAX_UPLOAD_MB'), fileLimits.max_upload_mb, 512),
     },
-    readOnly: bool(env('PB_READ_ONLY'), false),
-    allowRemote: bool(env('PB_ALLOW_REMOTE_HOSTS'), false),
-    expertGcode: bool(env('PB_EXPERT_GCODE'), false),
+    configFile: file || null,
+    defaultConfigFile: defaultConfigFile(),
+    readOnly: bool(env('PB_READ_ONLY'), false) || fileData.read_only === true,
+    allowRemote: bool(env('PB_ALLOW_REMOTE_HOSTS'), false) || fileData.allow_remote_hosts === true,
+    expertGcode: bool(env('PB_EXPERT_GCODE'), false) || fileData.expert_gcode === true,
     auditLog: bool(env('PB_AUDIT_LOG'), true),
   };
+}
+
+function strictest(envValue, fileValue, dflt) {
+  const values = [envValue, fileValue].map((v) => (v === undefined || v === null || v === '' ? NaN : Number(v))).filter((v) => Number.isFinite(v));
+  return values.length ? Math.min(...values) : dflt;
 }

@@ -381,7 +381,7 @@ test('Bambu Lab LAN (MQTT) backend', async () => {
 test('Multi-printer config file', async () => {
   const m = await mockMoonraker();
   const c = await mockCreality();
-  const file = path.join(STATE, 'printers.json');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pb-multi-')), 'my-printers.json');
   fs.writeFileSync(file, JSON.stringify({ default_printer: 'k1c', printers: [{ name: 'k1c', type: 'creality', host: '127.0.0.1', port: c.port }, { name: 'voron', type: 'moonraker', host: '127.0.0.1', port: m.port, api_key_env: 'VORON_KEY' }] }), { mode: 0o600 });
   const s = startServer({ PB_CONFIG_FILE: file, VORON_KEY: 'vk' });
   try {
@@ -416,4 +416,47 @@ test('Creality: error codes as seen on a real K1C (AI foreign-object pause, then
       c.close();
     }
   }
+});
+
+test('Shared printers file: read by default, merged with app settings, stricter limits win', async () => {
+  const c = await mockCreality();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pb-shared-'));
+  const uploads = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pb-up2-')));
+  fs.writeFileSync(
+    path.join(dir, 'printers.json'),
+    JSON.stringify({ printers: [{ name: 'k1c', type: 'K1C', host: '127.0.0.1', port: c.port }], upload_dirs: [uploads], limits: { max_bed_temp: 100, max_hotend_temp: 310 } }),
+    { mode: 0o600 }
+  );
+  // 1) Claude Code plugin: no app settings at all -> the file alone configures it.
+  const code = startServer({ PB_STATE_DIR: dir });
+  // 2) Claude Desktop: the same printer also in app settings, with looser/tighter caps.
+  const desk = startServer({ PB_STATE_DIR: dir, PB_PRINTER_NAME: 'k1c', PB_PRINTER_TYPE: 'creality', PB_PRINTER_HOST: '127.0.0.1', PB_PRINTER_PORT: String(c.port), PB_MAX_BED_TEMP: '120', PB_MAX_HOTEND_TEMP: '280' });
+  try {
+    await code.init();
+    await desk.init();
+    const a = (await code.call('list_printers')).data;
+    assert.deepEqual(a.printers.map((p) => [p.name, p.type]), [['k1c', 'creality']]);
+    assert.equal(a.printers_file, path.join(dir, 'printers.json'));
+    assert.deepEqual(a.upload_folders, [uploads]);
+    assert.equal(a.limits_celsius.bed, 100);
+    assert.equal(a.limits_celsius.hotend, 310);
+    assert.equal((await code.call('get_status')).data.state, 'printing');
+
+    const b = (await desk.call('list_printers')).data;
+    assert.equal(b.printers.length, 1, 'same printer in settings and file is listed once');
+    assert.equal(b.setup_warnings, undefined);
+    assert.equal(b.limits_celsius.bed, 100, 'file tightens the app setting');
+    assert.equal(b.limits_celsius.hotend, 280, 'app setting tightens the file');
+    const hot = await desk.call('set_temperature', { heater: 'bed', celsius: 110 });
+    assert.ok(hot.isError && /100/.test(hot.text));
+  } finally {
+    code.stop();
+    desk.stop();
+    c.close();
+  }
+});
+
+test('Claude Code plugin config has no hard-coded values that would override the printers file', () => {
+  const mcp = JSON.parse(fs.readFileSync(path.join(path.dirname(SERVER), '..', '.mcp.json'), 'utf8'));
+  for (const [k, v] of Object.entries(mcp.mcpServers['printer-bridge'].env)) assert.equal(v, `\${${k}:-}`, k);
 });

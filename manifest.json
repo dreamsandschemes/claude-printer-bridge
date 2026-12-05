@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "printer-bridge",
   "display_name": "3D Printer Bridge",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Monitor and safely control your 3D printer from Claude: status, camera, uploads, start/pause/cancel, temperatures and guarded G-code.",
   "long_description": "Works with Klipper/Moonraker (Voron, Sovol, Elegoo Neptune 4, Qidi, rooted Creality K1 series...), OctoPrint (any USB printer), PrusaLink (MK4, XL, MINI, Core One), Duet/RepRapFirmware, Bambu Lab in LAN mode, and Creality stock firmware (K1, K1C, K1 Max, K2).\n\nSafety built in: talks only to the printer you configure on your local network; every move/heat/start/cancel needs your confirmation; temperature caps; firmware, network, pin and shell commands are refused; uploads only from folders you choose and are scanned first; an audit log records every action. No third-party dependencies, no cloud services, no telemetry.",
   "author": {
@@ -119,14 +119,14 @@
     "printer_type": {
       "type": "string",
       "title": "Printer type",
-      "description": "creality (stock K1/K1C/K1 Max/K2), moonraker (Klipper/Mainsail/Fluidd, rooted K1), octoprint, prusalink, duet or bambu. Model names like K1C, MK4 or P1S also work. Not sure? Ask Claude to run detect_printer with your printer's IP.",
-      "required": true
+      "description": "creality (stock K1/K1C/K1 Max/K2), moonraker (Klipper/Mainsail/Fluidd, rooted K1), octoprint, prusalink, duet or bambu. Model names like K1C, MK4 or P1S also work. Leave empty if your printer is already in ~/.claude-printer-bridge/printers.json. Not sure? Ask Claude to run detect_printer with your printer's IP.",
+      "required": false
     },
     "printer_host": {
       "type": "string",
       "title": "Printer IP address",
-      "description": "Local network IP or hostname, e.g. 192.168.1.50 (see the printer screen, router, or slicer device list).",
-      "required": true
+      "description": "Local network IP or hostname, e.g. 192.168.1.50 (see the printer screen, router, or slicer device list). Leave empty if your printer is already in ~/.claude-printer-bridge/printers.json.",
+      "required": false
     },
     "printer_name": {
       "type": "string",
@@ -199,8 +199,8 @@
     },
     "printer_list_file": {
       "type": "file",
-      "title": "Printer list file (optional, several printers)",
-      "description": "JSON file listing more printers. See the README.",
+      "title": "Other printers file (optional)",
+      "description": "~/.claude-printer-bridge/printers.json is always read automatically (shared with Claude Code). Only set this to use a different file.",
       "required": false
     },
     "expert_gcode": {

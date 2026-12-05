@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6
+- One printers file for every Claude app: `~/.claude-printer-bridge/printers.json` is read automatically by the Claude Desktop extension and the Claude Code plugin, so printers are set up once. The file can also hold `upload_dirs`.
+- Safety limits from the file and the app settings combine by taking the stricter value.
+- The same printer in both the file and the Desktop settings is listed once.
+- Claude Code plugin no longer sets hard-coded defaults that would override the file.
+- `/printer-setup` saves the printer to the shared file. README explains which install each Claude app needs (Claude Desktop does not reliably pass desktop extensions into Code sessions).
+
 ## 1.0.5
 - 3d-printer skill: go straight to `get_status` for printer questions, and in Claude Code load the 3D Printer Bridge tools (ToolSearch) before using the shell. Install the skill for Claude Code by copying `skills/3d-printer` to `~/.claude/skills/`.
 
