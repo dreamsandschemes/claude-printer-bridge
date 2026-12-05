@@ -1,6 +1,6 @@
 {
   "name": "printer-bridge",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Safely monitor and control 3D printers (Klipper/Moonraker, OctoPrint, PrusaLink, Duet/RRF, Bambu Lab LAN, Creality stock) from Claude.",
   "type": "module",
   "main": "server/index.js",
