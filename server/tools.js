@@ -58,7 +58,7 @@ export function registerTools(server, config) {
     {
       name: 'list_printers',
       title: 'List printers',
-      description: 'List the 3D printers this extension is set up for, plus safety limits, upload folders and setup warnings. Call this first.',
+      description: '3D printer settings: which printers are configured (name, brand/type, address), safety temperature limits, upload folders and setup warnings. Not needed before get_status: the printer address is already configured.',
       inputSchema: { type: 'object', properties: {} },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -79,7 +79,7 @@ export function registerTools(server, config) {
     {
       name: 'detect_printer',
       title: 'Detect printer type',
-      description: 'Probe a printer on the local network (IP address or hostname) to find which API it speaks (Klipper/Moonraker, OctoPrint, PrusaLink, Duet, Bambu, Creality stock). Read-only, sends no credentials. Use during setup.',
+      description: 'Setup only: probe a printer on the local network (IP address or hostname) to find which API it speaks (Klipper/Moonraker, OctoPrint, PrusaLink, Duet, Bambu, Creality stock). Read-only, sends no credentials. Use during setup.',
       inputSchema: { type: 'object', properties: { host: { type: 'string', description: 'Printer IP address (e.g. 192.168.1.50) or hostname. Local network only.' } }, required: ['host'] },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -94,7 +94,7 @@ export function registerTools(server, config) {
     {
       name: 'get_status',
       title: 'Printer status',
-      description: `Live printer status: state, hotend/bed/chamber temperatures and targets, current file, progress %, elapsed and estimated remaining time, layer. ${UNTRUSTED}`,
+      description: `Check the user's 3D printer right now. Use this FIRST and directly for any question about their printer or print ("how's my print?", "is it done?", "is it hot?", progress, time left, temperatures, errors). It connects to the already-configured printer itself: don't ping, scan or look up the network first; if the printer can't be reached, this tool says why and how to fix it. Returns state, nozzle/bed/chamber temperatures and targets, file, progress %, elapsed and remaining time, layer, errors. ${UNTRUSTED}`,
       inputSchema: { type: 'object', properties: { ...PRINTER_ARG } },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -109,7 +109,7 @@ export function registerTools(server, config) {
     {
       name: 'get_camera_snapshot',
       title: 'Camera snapshot',
-      description: 'Take one picture from the printer camera so you can look at the print (first layer, spaghetti, layer shifts, warping). Returns an image.',
+      description: 'Look at the 3D printer through its own camera: one picture of the print/bed (first layer, spaghetti, layer shifts, warping, is the bed clear). Use whenever the user wants to see the print. Returns an image.',
       inputSchema: { type: 'object', properties: { ...PRINTER_ARG } },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -128,7 +128,7 @@ export function registerTools(server, config) {
     {
       name: 'list_files',
       title: 'List print files',
-      description: `List G-code files stored on the printer, newest first. ${UNTRUSTED}`,
+      description: `List the print files (G-code) stored on the 3D printer, newest first. ${UNTRUSTED}`,
       inputSchema: { type: 'object', properties: { ...PRINTER_ARG, limit: { type: 'integer', minimum: 1, maximum: 500, description: 'Max files (default 30).' } } },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -149,7 +149,7 @@ export function registerTools(server, config) {
     {
       name: 'pause_print',
       title: 'Pause print',
-      description: 'Pause the running print. Safe action: no confirmation needed. Works even in monitor-only mode.',
+      description: "Pause the 3D printer's running print. Safe action: no confirmation needed. Works even in monitor-only mode.",
       inputSchema: { type: 'object', properties: { ...PRINTER_ARG } },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -332,7 +332,7 @@ export function registerTools(server, config) {
     {
       name: 'set_light',
       title: 'Printer light',
-      description: 'Turn the printer\'s chamber/case light on or off (handy before a camera snapshot).',
+      description: 'Turn the 3D printer\'s chamber/case light on or off (handy before a camera snapshot).',
       inputSchema: { type: 'object', properties: { ...PRINTER_ARG, on: { type: 'boolean' } }, required: ['on'] },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },

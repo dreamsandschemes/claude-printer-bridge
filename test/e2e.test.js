@@ -35,6 +35,11 @@ function startServer(env, { args = [], elicitation = null } = {}) {
   });
   let stderr = '';
   proc.stderr.on('data', (d) => (stderr += d));
+  proc.on('exit', (code) => {
+    // Fail fast instead of hanging if the server crashes.
+    for (const [, p] of pending) p({ error: { message: `server exited (${code}): ${stderr.slice(-500)}` } });
+    pending.clear();
+  });
   const rpc = (method, params) =>
     new Promise((resolve) => {
       const myId = ++id;
@@ -64,6 +69,7 @@ function startServer(env, { args = [], elicitation = null } = {}) {
       proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
     },
     call,
+    rpc,
     stop: () => proc.kill(),
   };
 }
@@ -78,6 +84,12 @@ test('Moonraker: status, files, confirmation flow, refusals, uploads, camera', a
   const s = startServer({ PB_PRINTER_TYPE: 'moonraker', PB_PRINTER_HOST: '127.0.0.1', PB_PRINTER_PORT: String(m.port), PB_PRINTER_NAME: 'voron', PB_PRINTER_API_KEY: 'k123' }, { args: [dir] });
   try {
     await s.init();
+    const tools = (await s.rpc('tools/list', {})).result.tools;
+    const desc = Object.fromEntries(tools.map((t) => [t.name, t.description]));
+    assert.match(desc.get_status, /3D printer/);
+    assert.match(desc.get_status, /FIRST/);
+    assert.match(desc.get_status, /don't ping/);
+    assert.doesNotMatch(desc.list_printers, /Call this first/);
     const list = await s.call('list_printers');
     assert.equal(list.data.printers[0].name, 'voron');
     assert.ok(!list.text.includes('k123'), 'API key must never be echoed');
