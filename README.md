@@ -8,6 +8,12 @@
 
 <p align="center"><i>Real print, real printer: a Creality K1C running a gingerbread house.</i></p>
 
+<p align="center">
+  <img src="docs/real-k1c-demo.gif" width="540" alt="Phone video: asking Claude Desktop how the print is going next to a real Creality K1C; Claude uses 3D Printer Bridge, reports progress and temperatures, and shows a live camera snapshot">
+</p>
+
+<p align="center"><i>Real phone footage, not a mockup: Claude Desktop checking a K1C mid-print through 3D Printer Bridge (the tool-loading wait is sped up 3×).</i></p>
+
 Talk to your 3D printer from Claude: "how's my print?", "show me the first layer", "preheat for PETG", "upload this file and start it", "pause it!". Works when the printer's own screen is broken or missing.
 
 | What you have | Type | What works |
