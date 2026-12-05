@@ -8,6 +8,7 @@ import net from 'node:net';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { checkPin } from './state.js';
+import { retryConnect, netError } from './net.js';
 
 const MAX_PACKET = 8 * 1024 * 1024;
 
@@ -44,7 +45,15 @@ export class MqttClient extends EventEmitter {
     sock.on('error', (e) => this.emit('error', e));
   }
 
-  static connect({ host, port = 8883, username, password, clientId, serial, pinId, timeoutMs = 8000, insecurePlainTcp = false }) {
+  static async connect(opts) {
+    try {
+      return await retryConnect(() => MqttClient.connectOnce(opts));
+    } catch (err) {
+      throw netError(err);
+    }
+  }
+
+  static connectOnce({ host, port = 8883, username, password, clientId, serial, pinId, timeoutMs = 8000, insecurePlainTcp = false }) {
     return new Promise((resolve, reject) => {
       let settled = false;
       const done = (err, val) => {

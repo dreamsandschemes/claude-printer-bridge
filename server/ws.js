@@ -5,11 +5,20 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
 import { EventEmitter } from 'node:events';
+import { retryConnect, netError } from './net.js';
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_MESSAGE = 16 * 1024 * 1024;
 
-export function connectWebSocket({ host, port, path = '/', subprotocol, timeoutMs = 8000 }) {
+export async function connectWebSocket(opts) {
+  try {
+    return await retryConnect(() => connectOnce(opts));
+  } catch (err) {
+    throw netError(err);
+  }
+}
+
+function connectOnce({ host, port, path = '/', subprotocol, timeoutMs = 8000 }) {
   return new Promise((resolve, reject) => {
     const key = crypto.randomBytes(16).toString('base64');
     const sock = net.connect({ host, port });

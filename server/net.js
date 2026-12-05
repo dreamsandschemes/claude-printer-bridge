@@ -79,7 +79,43 @@ export class HostGuard {
  * fetch() with a timeout, no redirects, and a body size cap.
  * Returns { status, headers, body: Buffer }.
  */
-export async function guardedFetch(url, { method = 'GET', headers = {}, body, timeoutMs = 10_000, maxBytes = 8 * 1024 * 1024, firstJpeg = false } = {}) {
+// "No route to host" can happen once right after the server (re)starts while
+// macOS sets up the app's network path; one retry a second later fixes it.
+const TRANSIENT = new Set(['EHOSTUNREACH', 'ENETUNREACH']);
+
+export function netCode(err) {
+  return err?.netCode || err?.cause?.code || err?.code;
+}
+
+/** Wrap a low-level network error in a friendly message, keeping its code. */
+export function netError(err) {
+  if (!netCode(err)) return err;
+  return Object.assign(new Error(friendlyNetError(err)), { netCode: netCode(err) });
+}
+
+/**
+ * Run a connection attempt; retry once if the host was briefly unreachable.
+ * Only use for steps where a failure means nothing reached the printer
+ * (opening a connection, or read-only GET requests).
+ */
+export async function retryConnect(fn, { delayMs = 1000 } = {}) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!TRANSIENT.has(netCode(err))) throw err;
+    await new Promise((r) => setTimeout(r, delayMs));
+    return fn();
+  }
+}
+
+export async function guardedFetch(url, opts = {}) {
+  const method = (opts.method || 'GET').toUpperCase();
+  // Commands (POST/PUT/DELETE) are never retried automatically.
+  if (method === 'GET' || method === 'HEAD') return retryConnect(() => fetchOnce(url, opts));
+  return fetchOnce(url, opts);
+}
+
+async function fetchOnce(url, { method = 'GET', headers = {}, body, timeoutMs = 10_000, maxBytes = 8 * 1024 * 1024, firstJpeg = false } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -109,7 +145,8 @@ export async function guardedFetch(url, { method = 'GET', headers = {}, body, ti
     return { status: res.status, headers: res.headers, body: Buffer.concat(chunks) };
   } catch (err) {
     if (err.name === 'AbortError') throw new Error(`Printer did not respond within ${Math.round(timeoutMs / 1000)} s.`);
-    throw new Error(friendlyNetError(err));
+    if (err.netCode || /exceeded .* MB limit/.test(err.message)) throw err;
+    throw Object.assign(new Error(friendlyNetError(err)), { netCode: netCode(err) });
   } finally {
     clearTimeout(timer);
   }

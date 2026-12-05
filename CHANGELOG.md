@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+- Retries a connection once when the printer is briefly unreachable (seen right after the extension restarts on macOS). Commands that change the printer are never retried.
+- Connection errors from Creality (WebSocket) and Bambu (MQTT) printers now give the same plain-English hints as other printers, including the macOS Local Network fix.
+
 ## 1.0.2
 - Printer list shows auto-detected cameras instead of "no camera".
 - "Host unreachable" errors on macOS explain the Local Network privacy setting.

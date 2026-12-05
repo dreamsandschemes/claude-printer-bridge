@@ -6,7 +6,7 @@ import { loadConfig } from './config.js';
 import { registerTools } from './tools.js';
 import { setAuditEnabled } from './state.js';
 
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 
 const INSTRUCTIONS = `3D Printer Bridge controls real 3D printers on the user's local network. A printer is a heated, moving machine, so:
 - Check get_status (and get_camera_snapshot when available) before acting, and report what you see in plain words.

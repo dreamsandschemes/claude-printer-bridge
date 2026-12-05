@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { classifyGcode } from '../server/safety.js';
-import { isLocalIp, HostGuard, extractFirstJpeg } from '../server/net.js';
+import { isLocalIp, HostGuard, extractFirstJpeg, retryConnect, netError, guardedFetch } from '../server/net.js';
+import { connectWebSocket } from '../server/ws.js';
+import net from 'node:net';
 import { parseFileInfoString } from '../server/backends/creality.js';
 import { normalizeType } from '../server/config.js';
 import { resolveUploadPath, safeRemoteName, safePrinterFilename, scanGcodeFile } from '../server/files.js';
@@ -137,4 +139,33 @@ test('printer type accepts model and software names', () => {
     assert.equal(normalizeType(input), type, input);
   }
   assert.equal(normalizeType('ender 3'), 'ender 3', 'unknown stays unknown (no guessing)');
+});
+
+test('connection retry: once for "no route to host", never for other errors', async () => {
+  let calls = 0;
+  const flaky = async () => {
+    calls++;
+    if (calls === 1) throw Object.assign(new Error('connect EHOSTUNREACH'), { code: 'EHOSTUNREACH' });
+    return 'ok';
+  };
+  assert.equal(await retryConnect(flaky, { delayMs: 10 }), 'ok');
+  assert.equal(calls, 2);
+
+  let refused = 0;
+  await assert.rejects(retryConnect(async () => { refused++; throw Object.assign(new Error('x'), { code: 'ECONNREFUSED' }); }, { delayMs: 10 }));
+  assert.equal(refused, 1, 'refused connections are not retried');
+
+  const e = netError(Object.assign(new Error('connect EHOSTUNREACH 192.168.1.5:9999'), { code: 'EHOSTUNREACH' }));
+  assert.match(e.message, /Printer unreachable/);
+  if (process.platform === 'darwin') assert.match(e.message, /Local Network/);
+  assert.equal(e.netCode, 'EHOSTUNREACH');
+});
+
+test('WebSocket and HTTP connection errors are friendly, not raw socket errors', async () => {
+  const srv = net.createServer();
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  await new Promise((r) => srv.close(r)); // port now closed
+  await assert.rejects(connectWebSocket({ host: '127.0.0.1', port, timeoutMs: 2000 }), /Connection refused: the printer is on/);
+  await assert.rejects(guardedFetch(`http://127.0.0.1:${port}/x`, { timeoutMs: 2000 }), /Connection refused: the printer is on/);
 });
