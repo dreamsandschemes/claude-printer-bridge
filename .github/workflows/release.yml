@@ -4,12 +4,13 @@ on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -31,3 +32,14 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" dist/printer-bridge.mcpb dist/3d-printer.skill dist/SHA256SUMS.txt \
             --title "${GITHUB_REF_NAME}" --notes-file <(sed -n "/^## ${GITHUB_REF_NAME#v}/,/^## /p" CHANGELOG.md | sed '$d')
+
+  # HOL Guard scans the release, attests it on GitHub and records it on the HOL listing.
+  hol:
+    needs: release
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+      security-events: write
+    uses: ./.github/workflows/hol-plugin-release.yml

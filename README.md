@@ -1,6 +1,6 @@
 # 3D Printer Bridge for Claude
 
-[![CI](https://github.com/dreamsandschemes/claude-printer-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamsandschemes/claude-printer-bridge/actions/workflows/ci.yml) ![dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen) ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
+[![CI](https://github.com/dreamsandschemes/claude-printer-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamsandschemes/claude-printer-bridge/actions/workflows/ci.yml) ![dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen) ![license: MIT](https://img.shields.io/badge/license-MIT-blue) [![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Ddreamsandschemes%252Fclaude-printer-bridge%26metric%3Drelease)](https://hol.org/registry/plugins/dreamsandschemes%2Fclaude-printer-bridge?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=plugins&utm_content=dreamsandschemes%2Fclaude-printer-bridge)
 
 <p align="center">
   <img src="docs/printer-bridge-demo.gif" width="320" alt="Asking Claude for print status, viewing the live camera, and controlling a 3D printer">
@@ -128,6 +128,10 @@ Tested against simulated printers built from each API's documented behaviour, pl
 | Creality K1C (stock) | 1.3.3.46 | detect, status, file list (104 files), camera snapshot, light on/off, heating + cool-down, start print, pause (nozzle drops to standby), resume (reheats and continues), cancel, and error reporting (AI foreign-object key 104). |
 
 Reports from other real printers are welcome.
+
+## Listed on HOL Plugins
+
+[3D Printer Bridge on HOL Plugins](https://hol.org/registry/plugins/dreamsandschemes%2Fclaude-printer-bridge?utm_source=hol_marketplace&utm_medium=plugins_badge&utm_campaign=listed_link&utm_content=dreamsandschemes%2Fclaude-printer-bridge) shows the latest scan, trust score and release evidence for this plugin.
 
 ## Contributing
 

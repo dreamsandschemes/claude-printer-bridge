@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "printer-bridge",
   "display_name": "3D Printer Bridge",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Monitor and safely control your 3D printer from Claude: status, camera, uploads, start/pause/cancel, temperatures and guarded G-code.",
   "long_description": "Works with Klipper/Moonraker (Voron, Sovol, Elegoo Neptune 4, Qidi, rooted Creality K1 series...), OctoPrint (any USB printer), PrusaLink (MK4, XL, MINI, Core One), Duet/RepRapFirmware, Bambu Lab in LAN mode, and Creality stock firmware (K1, K1C, K1 Max, K2).\n\nSafety built in: talks only to the printer you configure on your local network; every move/heat/start/cancel needs your confirmation; temperature caps; firmware, network, pin and shell commands are refused; uploads only from folders you choose and are scanned first; an audit log records every action. No third-party dependencies, no cloud services, no telemetry.",
   "author": {

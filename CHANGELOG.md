@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.8
+- Listed on HOL Plugins: README badge and listing link.
+- Each release is now scanned by HOL Guard, attested on GitHub and recorded on the HOL listing (`.github/workflows/hol-plugin-release.yml`, called from the release workflow).
+- CI supply chain: GitHub Actions pinned to commit SHAs, Dependabot for actions and npm, `package-lock.json` (still zero dependencies).
+- README: demo GIF and real-footage GIF of a K1C mid-print.
+- No changes to the plugin's behaviour.
+
 ## 1.0.7
 - Claude Code install for Claude Desktop's Code tab (where `/plugin` opens the app's plugin page): add the marketplace and plugin to `~/.claude/settings.json`. Documented in the README, setup guide and skill.
 - Skill recognises the plugin's tool names in Claude Code (`mcp__plugin_printer-bridge_printer-bridge__*`).
