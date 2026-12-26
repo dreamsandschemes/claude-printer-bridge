@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.9
+Safety fixes for G-code checks. Updating is recommended, especially if you upload files you didn't slice yourself.
+- Upload scan: every line now goes through the same checks as G-code sent live. Before, lines starting with a move or most other commands were skipped, so a forbidden command or over-limit temperature later on the line (`G1 X10 M997`) was missed.
+- Upload scan: lines are checked in full. Before, only the first 250 characters were. Long lines are not refused for their length alone up to 16,384 characters, because slicers write long `EXCLUDE_OBJECT_DEFINE` lines.
+- Upload scan and live sends: commands written without spaces (`M104S500`), with extra spaces (`M 104 S500`), with a sub-number (`M104.0`), with repeated or quoted values, or after a line number are now recognised, so the temperature caps and blocked commands apply to them. Before, these needed your confirmation when sent live but were not refused.
+- Temperatures given as an expression (`M104 S{...}`) are refused, because they can't be checked against your limit.
+
 ## 1.0.8
 - Listed on HOL Plugins: README badge and listing link.
 - Each release is now scanned by HOL Guard, attested on GitHub and recorded on the HOL listing (`.github/workflows/hol-plugin-release.yml`, called from the release workflow).

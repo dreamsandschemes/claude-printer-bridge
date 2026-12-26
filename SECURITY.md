@@ -23,7 +23,7 @@ A 3D printer is a heater and motors on your network. An AI assistant connected t
 | Shell on the printer (RUN_SHELL_COMMAND), firmware flashing (M997), network/Wi-Fi/password changes (M552-M554, M586-M589, M551), writing files via G-code (M28/M29), I2C (M260/M261) | **always refused** |
 | Several commands hidden on one line (`G28 M500`), control characters, >100 lines per call | **refused** |
 
-Uploaded G-code files are scanned line by line before upload with the same rules (expert-only commands in slicer start G-code produce a warning instead of a refusal). Binary `.bgcode` cannot be scanned and says so.
+Uploaded G-code files are scanned before upload: every line, in full, goes through the same checks as G-code sent live. Two differences: expert-only commands produce a warning instead of a refusal, because slicers use some in start G-code, and lines may be up to 16,384 characters long. Binary `.bgcode` cannot be scanned and says so.
 
 ## How confirmation works
 

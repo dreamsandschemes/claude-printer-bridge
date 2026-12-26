@@ -118,6 +118,45 @@ test('upload path restrictions and G-code file scanning', async () => {
   assert.match((await scanGcodeFile(resolveUploadPath(path.join(allowed, 'shell.gcode'), [allowed], 100), limits)).issues[0], /RUN_SHELL_COMMAND/);
 });
 
+const HIDDEN = [
+  'G1 X10 M997', 'G1 X10 M104 S500', 'G28 M997', 'T0 M104 S500', 'N10 G1 X1 M997', 'G4 P1 M552 S0', // behind another command
+  'M104S500', 'M997B0', 'M 104 S500', 'M 997', 'N10M104 S500', 'G1X10M104S500', 'm104s500', 'M104.0 S500', 'M104T0S500', 'M104 S+500', // spacing and number forms
+  'M104 S200 S500', 'M104 S200 M140 S200', 'M104 S{250*2}', 'M104 S200:500', // repeated, combined, uncheckable values
+  "SET_HEATER_TEMPERATURE HEATER=extruder TARGET='500'", 'SET_HEATER_TEMPERATURE HEATER=extruder TARGET=200 TARGET=500', 'PRINT_START EXTRUDER="500"', 'PRINT_START EXTRUDER=5e2',
+];
+
+async function scanText(text) {
+  const real = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pb-scan-')), 't.gcode');
+  fs.writeFileSync(real, text);
+  return scanGcodeFile({ real, ext: '.gcode' }, limits);
+}
+
+test('forbidden commands cannot hide behind spacing, other commands or number forms', async () => {
+  for (const g of HIDDEN) {
+    assert.equal(classifyGcode(g, limits).level, 'blocked', `live: ${g}`);
+    const r = await scanText(`G28\n${g}\nG1 X1 Y1 E.1\n`);
+    assert.equal(r.issues.length, 1, `upload: ${g}`);
+    assert.match(r.issues[0], /^line 2:/);
+  }
+});
+
+test('upload scan checks long lines to the end, without refusing real slicer output', async () => {
+  const pad = 'A=1 '.repeat(100);
+  assert.equal((await scanText(`START_PRINT ${pad}EXTRUDER=500\n`)).issues.length, 1);
+  assert.equal((await scanText(`G1 X1 ${' '.repeat(400)}M997\n`)).issues.length, 1);
+  assert.match((await scanText(`START_PRINT ${'A=1 '.repeat(5000)}\n`)).issues[0], /longer than/);
+  assert.equal((await scanText('START_PRINT NAME="a;b" EXTRUDER=500\n')).issues.length, 1, '";" inside quotes is not a comment');
+
+  const clean = [
+    '; M997 M104 S500 in a comment', 'M190 S60', 'M104 S215 T0', 'M109 S215 ; M104 S500', 'M104 S215 M140 S60', 'G28', 'G92 E0', 'M106 S255', 'M73 P0 R41', 'M204 P5000',
+    'G1 X10.5 Y-3 E.04 F3000 ; travel', 'G2 X1 Y1 I.5 J-.5 E.1', 'N12 G1 X1 Y2*55', 'G10', 'M900 K0.04', 'M117 M3 bolt, layer 2', 'M486 A"M3 nut"', 'T0', 'START_PRINT BED=60 EXTRUDER=215 NOZZLE_SIZE=0.4',
+    'EXCLUDE_OBJECT_DEFINE NAME=M3_bolt CENTER=1,1 POLYGON=[' + '[100.123,100.123],'.repeat(100) + '[1,1]]',
+  ];
+  const r = await scanText(clean.join('\n'));
+  assert.deepEqual(r.issues, []);
+  assert.deepEqual(r.warnings, []);
+});
+
 test('file name sanitising', () => {
   assert.equal(safeRemoteName('../../etc/my "part" v2.gcode'), 'my _part_ v2.gcode');
   assert.equal(safeRemoteName('.hidden.gcode'), 'hidden.gcode');

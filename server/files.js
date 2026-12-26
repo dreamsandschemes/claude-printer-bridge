@@ -9,7 +9,9 @@ import readline from 'node:readline';
 import { classifyGcode } from './safety.js';
 
 const EXTENSIONS = new Set(['.gcode', '.gco', '.g', '.bgcode']);
-const INTERESTING = /^(?:N\d+\s+)?(?:M(?:104|109|140|190|141|191|568|303|500|502|42|43|950|302|906|907|997|28|29|928|929|551|552|553|554|586|587|588|589|260|261|211)\b|G10\b|[A-Z_]{3,}\b)/i;
+// Speed: most of a print file is plain moves. A line is skipped only when ALL of it
+// is a plain move (G0-G3 with axis numbers), never because of how it starts.
+const PLAIN_MOVE = /^(?:N\d+\s+)?G[0-3](?:\s+[XYZUVWABCEFIJKR][-+]?[\d.]+)*\s*(?:;|$)/i;
 
 export function resolveUploadPath(localPath, uploadDirs, maxMb) {
   if (!uploadDirs.length) {
@@ -62,7 +64,8 @@ export function safePrinterFilename(name) {
 
 /**
  * Scan a text G-code file for commands the safety policy forbids (firmware,
- * network, shell, over-limit temperatures). Binary .bgcode cannot be scanned.
+ * network, shell, over-limit temperatures). Every line goes through the same
+ * classifier as G-code sent live. Binary .bgcode cannot be scanned.
  */
 export async function scanGcodeFile(file, limits) {
   if (file.ext === '.bgcode') return { scanned: false, issues: [], warnings: [] };
@@ -73,12 +76,14 @@ export async function scanGcodeFile(file, limits) {
   for await (const line of rl) {
     n++;
     const trimmed = line.trimStart();
-    if (!trimmed || trimmed[0] === ';' || !INTERESTING.test(trimmed)) continue;
-    if (/^(G[0-3]|G9[0-2]|M10[67]|M8[34]|M220|M221|M73|M117|M204|M205)\b/i.test(trimmed)) continue;
+    if (!trimmed || trimmed[0] === ';' || PLAIN_MOVE.test(trimmed)) continue;
+    // Drop the comment, but not a ";" inside quotes, which some firmwares read as text.
+    const code = trimmed.replace(/"[^"]*"/g, (q) => q.replace(/;/g, ' ')).replace(/;.*$/, '').trim();
+    if (!code) continue;
     // Sliced files legitimately contain some "expert" commands in start
     // G-code (e.g. SET_KINEMATIC_POSITION), so those become warnings shown in
     // the confirmation. Never-allowed commands and over-limit temperatures block.
-    const r = classifyGcode(trimmed.slice(0, 250), limits, { expert: true });
+    const r = classifyGcode(code, limits, { expert: true, file: true });
     if (r.level === 'blocked') {
       issues.push(`line ${n}: ${r.blocked.join(' ')}`);
       if (issues.length >= 10) break;

@@ -116,7 +116,7 @@ See [SECURITY.md](SECURITY.md). Short version: local network only, your confirma
 ## Development
 
 ```bash
-npm test                 # 22 tests against fake printers of every type
+npm test                 # 31 tests against fake printers of every type
 sh scripts/build.sh      # builds dist/printer-bridge.mcpb and dist/3d-printer.skill
 npx @anthropic-ai/mcpb validate manifest.json   # official manifest check (passes with mcpb 2.1.2)
 ```

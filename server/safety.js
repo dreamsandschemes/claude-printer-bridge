@@ -11,6 +11,10 @@ import crypto from 'node:crypto';
 
 const MAX_LINES = 100;
 const MAX_LINE_LEN = 256;
+// Files may have longer lines: slicers write EXCLUDE_OBJECT_DEFINE outlines far
+// beyond 256 characters. The whole line is still checked, never just its start.
+const MAX_FILE_LINE_LEN = 16384;
+const MAX_COMMANDS_PER_LINE = 50;
 
 const QUERY = new Set([
   'M105', 'M114', 'M115', 'M119', 'M20', 'M27', 'M31', 'M78', 'M122', 'M408', 'M409', 'M503', 'M117', 'M118', 'M112',
@@ -66,72 +70,84 @@ function normalizeWord(word) {
   return word.toUpperCase();
 }
 
-function param(line, letter) {
-  const re = new RegExp(`(?:^|\\s)${letter}\\s*(-?\\d+(?:\\.\\d+)?)`, 'i');
-  const m = re.exec(line);
-  return m ? Number(m[1]) : undefined;
+/** Commands without their sub-number: M104.0 runs as M104 on some firmwares. */
+const baseCommand = (cmd) => cmd.replace(/^([GMT]\d+)\.\d+$/, '$1');
+
+/**
+ * Every value given for a letter ("S200", "S 200", "T0S200", "S200:210").
+ * All of them, because firmwares differ on which duplicate wins. A value that
+ * is an expression (RepRapFirmware "S{...}") is returned as NaN.
+ */
+function params(text, letter) {
+  const out = [];
+  for (const m of text.matchAll(new RegExp(`${letter}\\s*(\\{|[-+]?[\\d.]+(?::[-+]?[\\d.]+)*)`, 'gi'))) {
+    for (const v of m[1].split(':')) out.push(v === '{' ? NaN : Number.parseFloat(v));
+  }
+  return out;
 }
 
-function kparam(line, name) {
-  const re = new RegExp(`(?:^|\\s)${name}\\s*=\\s*("?)([^\\s"]+)\\1`, 'i');
-  const m = re.exec(line);
-  return m ? m[2] : undefined;
+/** Klipper-style NAME=value parameters, unquoted the way Klipper does it. */
+function namedParams(text) {
+  const out = [];
+  for (const token of text.replace(/\s*=\s*/g, '=').match(/(?:"[^"]*"|'[^']*'|\\.|[^\s"'\\]|["'\\])+/g) || []) {
+    const plain = token.replace(/["'\\]/g, '');
+    const eq = plain.indexOf('=');
+    if (eq > 0) out.push([plain.slice(0, eq).toUpperCase(), plain.slice(eq + 1)]);
+  }
+  return out;
+}
+
+/**
+ * Find every command on a line, each with the text that follows it. Firmwares
+ * accept "M104S200", "M 104 S200" and "G1X5M104S200", and some run several
+ * commands from one line, so spacing must not hide anything.
+ */
+function commandsIn(line) {
+  const named = /^[A-Z_]{2,}/i.test(line);
+  const first = named || !/^[GMT]\s*\d/i.test(line) ? [{ cmd: normalizeWord(line.split(/\s+/)[0]), rest: line }] : [];
+  // After a named macro only separate words count, so NAME=M500_plate is not a command.
+  const re = named ? /(?<=\s)([GM])\s*(\d+(?:\.\d+)?)(?![\d_])/gi : /(?<![_/"'=-])([GMT])\s*(\d+(?:\.\d+)?)(?![\d_])/gi;
+  const found = [...line.matchAll(re)]
+    .filter((m) => m.index === 0 || m[1].toUpperCase() !== 'T')
+    .map((m) => ({ cmd: normalizeWord(m[1] + m[2]), rest: line.slice(m.index) }));
+  return first.concat(found);
 }
 
 /** Which heater does a target temperature in this command apply to, and what value? */
-function temperatureTargets(cmd, line) {
-  const out = [];
-  const sr = () => [param(line, 'S'), param(line, 'R')].filter((v) => v !== undefined);
+function temperatureTargets(cmd, text) {
+  const heats = (kind) => [...params(text, 'S'), ...params(text, 'R')].map((v) => [kind, v]);
   switch (cmd) {
     case 'M104':
     case 'M109':
     case 'M568':
-      for (const v of sr()) out.push([HOTEND, v]);
-      break;
+      return heats(HOTEND);
     case 'G10':
-      if (param(line, 'P') !== undefined) for (const v of sr()) out.push([HOTEND, v]);
-      break;
+      return params(text, 'P').length ? heats(HOTEND) : [];
     case 'M140':
     case 'M190':
-      for (const v of sr()) out.push([BED, v]);
-      break;
+      return heats(BED);
     case 'M141':
     case 'M191':
-      for (const v of sr()) out.push([CHAMBER, v]);
-      break;
+      return heats(CHAMBER);
     case 'M303': {
-      const e = param(line, 'E');
-      const s = param(line, 'S');
-      if (s !== undefined) out.push([e === -1 ? BED : HOTEND, s]);
-      break;
+      const kind = params(text, 'E').includes(-1) ? BED : HOTEND;
+      return params(text, 'S').map((v) => [kind, v]);
     }
     case 'SET_HEATER_TEMPERATURE':
-    case 'PID_CALIBRATE': {
-      const heater = (kparam(line, 'HEATER') || '').toLowerCase();
-      const t = Number(kparam(line, 'TARGET'));
-      if (!Number.isNaN(t)) out.push([heaterKind(heater), t]);
-      break;
-    }
+    case 'PID_CALIBRATE':
     case 'TEMPERATURE_WAIT': {
-      const sensor = (kparam(line, 'SENSOR') || '').toLowerCase();
-      for (const k of ['MINIMUM', 'MAXIMUM']) {
-        const t = Number(kparam(line, k));
-        if (!Number.isNaN(t)) out.push([heaterKind(sensor), t]);
-      }
-      break;
+      const named = namedParams(text);
+      const heater = named.filter(([k]) => k === 'HEATER' || k === 'SENSOR').map(([, v]) => v.toLowerCase()).join(' ');
+      const keys = cmd === 'TEMPERATURE_WAIT' ? ['MINIMUM', 'MAXIMUM'] : ['TARGET'];
+      return named.filter(([k]) => keys.includes(k)).map(([, v]) => [heaterKind(heater), v === '' ? NaN : Number(v)]);
     }
-    default: {
+    default:
       // Klipper/RRF macros often take temperatures as named parameters,
       // e.g. PRINT_START BED=60 EXTRUDER=215 or PREHEAT HOTEND_TEMP=240.
-      for (const m of line.matchAll(/(?:^|\s)([A-Z_]*?(BED|EXTRUDER|HOTEND|NOZZLE|CHAMBER)[A-Z_]*)\s*=\s*(-?\d+(?:\.\d+)?)/gi)) {
-        const name = m[1].toLowerCase();
-        if (/fan|speed|mesh|offset|pos|size/.test(name)) continue;
-        out.push([heaterKind(name), Number(m[3])]);
-      }
-      break;
-    }
+      return namedParams(text)
+        .filter(([k, v]) => /BED|EXTRUDER|HOTEND|NOZZLE|CHAMBER/.test(k) && !/FAN|SPEED|MESH|OFFSET|POS|SIZE/.test(k) && /^[-+]?\.?\d/.test(v))
+        .map(([k, v]) => [heaterKind(k.toLowerCase()), Number.parseFloat(v)]);
   }
-  return out;
 }
 
 export function heaterKind(name) {
@@ -142,7 +158,7 @@ export function heaterKind(name) {
 
 export function checkTemperature(kind, value, limits) {
   const max = { [HOTEND]: limits.maxHotend, [BED]: limits.maxBed, [CHAMBER]: limits.maxChamber }[kind];
-  if (!Number.isFinite(value)) return `Temperature for ${kind} is not a number.`;
+  if (!Number.isFinite(value)) return `Temperature for ${kind} is not a plain number, so it can't be checked against the safety limit.`;
   if (value < 0) return `Negative ${kind} temperature (${value}) is not allowed.`;
   if (value > max) return `${kind} target ${value}°C is above the safety limit of ${max}°C set in the extension settings.`;
   return null;
@@ -151,8 +167,11 @@ export function checkTemperature(kind, value, limits) {
 /**
  * Parse and classify a block of G-code.
  * Returns { lines, level, blocked: [reasons], notes: [..], commands: [..] }.
+ * `file` is for lines of an uploaded print file: same rules, but long lines are
+ * allowed (and checked in full) and display text such as "M117 M3 bolt" is fine.
  */
-export function classifyGcode(text, limits, { expert = false } = {}) {
+export function classifyGcode(text, limits, { expert = false, file = false } = {}) {
+  const maxLen = file ? MAX_FILE_LINE_LEN : MAX_LINE_LEN;
   if (typeof text !== 'string') throw new Error('G-code must be a string.');
   const raw = text.split(/\r\n|\r|\n/);
   const lines = [];
@@ -173,28 +192,35 @@ export function classifyGcode(text, limits, { expert = false } = {}) {
       continue;
     }
     let line = original.replace(/;.*$/, '').trim();
-    line = line.replace(/^N\d+\s+/i, '').replace(/\*\d+\s*$/, '').trim(); // line numbers / checksums
+    line = line.replace(/^N\s*\d+\s*(?![\d.])/i, '').replace(/\*\d+\s*$/, '').trim(); // line numbers / checksums
     if (!line) continue;
-    if (line.length > MAX_LINE_LEN) {
-      blocked.push(`A line is longer than ${MAX_LINE_LEN} characters.`);
+    if (line.length > maxLen) {
+      blocked.push(`A line is longer than ${maxLen} characters.`);
       raise('blocked');
       continue;
     }
     lines.push(line);
 
-    const first = normalizeWord(line.split(/\s+/)[0]);
-    const isMessage = first === 'M117' || first === 'M118' || first === 'RESPOND';
-
     // Classic firmwares (RepRapFirmware in particular) may execute several G/M
     // words on one line, so inspect every one, not only the first.
-    const words = isMessage ? [first] : [first, ...[...line.matchAll(/(?:^|\s)([GM]\d+(?:\.\d+)?)(?=\s|$)/gi)].map((m) => normalizeWord(m[1]))];
-    if (isMessage && /(?:^|\s)[GM]\d+/i.test(line.slice(first.length))) {
-      blocked.push('Display messages may not contain G-code words.');
+    let found = commandsIn(line.replace(/\s+/g, ' '));
+    if (found.length > MAX_COMMANDS_PER_LINE) {
+      blocked.push('Too many commands on one line.');
       raise('blocked');
+      continue;
+    }
+    if (['M117', 'M118', 'RESPOND'].includes(found[0].cmd)) {
+      const inText = [...line.matchAll(/(?<=\s)([GM]\d+(?:\.\d+)?)(?=\s|$)/gi)].filter((m) => m.index > 0);
+      if (!file && /\s[GM]\d+/i.test(line)) {
+        blocked.push('Display messages may not contain G-code words.');
+        raise('blocked');
+      }
+      found = [found[0], ...(file ? inText.map((m) => ({ cmd: normalizeWord(m[1]), rest: line.slice(m.index) })) : [])];
     }
 
-    for (const cmd of new Set(words)) {
-      commands.push(cmd);
+    for (const { cmd: full, rest } of found) {
+      const cmd = baseCommand(full);
+      commands.push(full);
       if (ALWAYS_BLOCKED.has(cmd)) {
         blocked.push(`${cmd} is never allowed: it ${ALWAYS_BLOCKED.get(cmd)}.`);
         raise('blocked');
@@ -210,22 +236,24 @@ export function classifyGcode(text, limits, { expert = false } = {}) {
         }
         continue;
       }
-      if (cmd === 'M211' && param(line, 'S') === 0) {
-        if (expert) raise('control');
-        else {
+      if (cmd === 'M211' && params(rest, 'S').includes(0)) {
+        if (expert) {
+          notes.push('M211 S0 disables software endstops (expert mode).');
+          raise('control');
+        } else {
           blocked.push('M211 S0 disables software endstops (the head can crash into the frame).');
           raise('blocked');
         }
         continue;
       }
-      for (const [kind, value] of temperatureTargets(cmd, line)) {
+      for (const [kind, value] of temperatureTargets(cmd, rest)) {
         const problem = checkTemperature(kind, value, limits);
         if (problem) {
           blocked.push(problem);
           raise('blocked');
         }
       }
-      if (!QUERY.has(cmd)) raise('control');
+      if (!QUERY.has(full)) raise('control');
     }
   }
 
